@@ -1,0 +1,1342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔬 KRISTAL PATHFINDER v2 | Disease Gap Intelligence</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --void: #06080d; --deep: #0c1018; --surface: #121824; --card: #181f2e;
+            --elevated: #1f2940; --input: #151c2a;
+            --border: rgba(148,196,242,0.08); --border-hover: rgba(148,196,242,0.18);
+            --teal: #2dd4bf; --teal-dim: rgba(45,212,191,0.12); --teal-glow: rgba(45,212,191,0.25);
+            --amber: #fbbf24; --amber-dim: rgba(251,191,36,0.12);
+            --rose: #fb7185; --rose-dim: rgba(251,113,133,0.12);
+            --indigo: #818cf8; --indigo-dim: rgba(129,140,248,0.12);
+            --sky: #38bdf8; --sky-dim: rgba(56,189,248,0.12);
+            --lime: #a3e635; --lime-dim: rgba(163,230,53,0.12);
+            --emerald: #34d399; --emerald-dim: rgba(52,211,153,0.12);
+            --text: #e8edf5; --text-mid: #94a3b8; --text-dim: #64748b; --text-faint: #475569;
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family:'IBM Plex Sans',-apple-system,sans-serif; background:var(--void); color:var(--text); min-height:100vh; }
+        .atmo { position:fixed; inset:0; z-index:0; pointer-events:none;
+            background: radial-gradient(ellipse 800px 600px at 15% 20%, rgba(45,212,191,0.04), transparent),
+                radial-gradient(ellipse 600px 800px at 85% 80%, rgba(129,140,248,0.04), transparent),
+                radial-gradient(ellipse 500px 500px at 50% 50%, rgba(251,191,36,0.02), transparent); }
+        .scanline { position:fixed; top:0; left:0; right:0; height:2px; z-index:0; pointer-events:none;
+            background:linear-gradient(90deg, transparent, var(--teal-glow), transparent);
+            animation: scanline 6s ease-in-out infinite; }
+        @keyframes scanline { 0%{top:0;opacity:.3} 50%{top:50%;opacity:.6} 100%{top:100%;opacity:.3} }
+        .app { position:relative; z-index:1; max-width:1500px; margin:0 auto; padding:14px; min-height:100vh; }
+
+        /* Header */
+        .hdr { display:flex; justify-content:space-between; align-items:center; padding:14px 18px;
+            background:linear-gradient(135deg,var(--card),var(--deep)); border:1px solid var(--border);
+            border-radius:14px; margin-bottom:10px; flex-wrap:wrap; gap:10px; }
+        .hdr-left { display:flex; align-items:center; gap:12px; }
+        .hdr-icon { width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center;
+            background:linear-gradient(135deg,var(--teal),var(--indigo)); font-size:22px;
+            box-shadow:0 0 25px var(--teal-glow); animation:iconPulse 4s ease-in-out infinite; }
+        @keyframes iconPulse { 0%,100%{box-shadow:0 0 15px var(--teal-glow)} 50%{box-shadow:0 0 35px var(--teal-glow),0 0 50px var(--indigo-dim)} }
+        .hdr-title { font-family:'Sora'; font-size:20px; font-weight:800;
+            background:linear-gradient(135deg,var(--teal),var(--amber)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+        .hdr-sub { font-size:9px; color:var(--text-dim); letter-spacing:1.5px; text-transform:uppercase; }
+        .hdr-apis { display:flex; gap:6px; flex-wrap:wrap; }
+        .api-dot { padding:4px 10px; border-radius:20px; font-size:9px; font-weight:700; display:flex; align-items:center; gap:4px; }
+        .api-dot.on { background:var(--teal-dim); color:var(--teal); }
+        .api-dot.off { background:rgba(100,116,139,0.1); color:var(--text-faint); }
+        .hdr-actions { display:flex; gap:5px; }
+        .hdr-btn { padding:7px 12px; background:var(--elevated); border:1px solid var(--border); border-radius:7px;
+            color:var(--text-mid); font-size:10px; font-weight:600; cursor:pointer; transition:all .2s; font-family:inherit; }
+        .hdr-btn:hover { border-color:var(--teal); color:var(--teal); }
+
+        /* Nav */
+        .nav { display:flex; gap:2px; padding:5px; background:var(--deep); border:1px solid var(--border);
+            border-radius:10px; margin-bottom:10px; overflow-x:auto; }
+        .nav-btn { padding:8px 14px; background:none; border:1px solid transparent; border-radius:7px;
+            color:var(--text-dim); font-size:11px; font-weight:600; cursor:pointer; transition:all .2s;
+            white-space:nowrap; display:flex; align-items:center; gap:6px; font-family:inherit; }
+        .nav-btn:hover { background:var(--elevated); color:var(--text-mid); }
+        .nav-btn.on { background:var(--teal-dim); border-color:var(--teal); color:var(--teal); }
+        .nc { background:var(--teal); color:var(--void); font-size:8px; font-weight:700; padding:1px 5px; border-radius:8px; min-width:16px; text-align:center; }
+
+        /* Panels */
+        .panel { display:none; animation:fadeUp .25s ease; }
+        .panel.on { display:block; }
+        @keyframes fadeUp { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+
+        /* Cards */
+        .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:10px; }
+        .card-hdr { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;
+            padding-bottom:12px; border-bottom:1px solid var(--border); }
+        .card-t { font-family:'Sora'; font-size:13px; font-weight:700; display:flex; align-items:center; gap:8px; }
+        .badge { padding:2px 8px; border-radius:20px; font-size:8px; font-weight:700; letter-spacing:.5px; }
+        .badge-teal { background:var(--teal-dim); color:var(--teal); }
+        .badge-amber { background:var(--amber-dim); color:var(--amber); }
+        .badge-rose { background:var(--rose-dim); color:var(--rose); }
+        .badge-indigo { background:var(--indigo-dim); color:var(--indigo); }
+        .badge-sky { background:var(--sky-dim); color:var(--sky); }
+        .badge-emerald { background:var(--emerald-dim); color:var(--emerald); }
+        .badge-lime { background:var(--lime-dim); color:var(--lime); }
+
+        /* Forms */
+        .fg { margin-bottom:12px; }
+        .fl { display:block; font-size:9px; font-weight:600; color:var(--text-mid); text-transform:uppercase;
+            letter-spacing:1px; margin-bottom:5px; }
+        .fi,.fs,.ft { width:100%; padding:9px 12px; background:var(--input); border:1px solid var(--border);
+            border-radius:7px; color:var(--text); font-family:inherit; font-size:12px; transition:border-color .2s; }
+        .fi:focus,.fs:focus,.ft:focus { outline:none; border-color:var(--teal); box-shadow:0 0 0 3px var(--teal-dim); }
+        .ft { min-height:70px; resize:vertical; font-family:'JetBrains Mono',monospace; font-size:11px; }
+        .fr { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+        @media(max-width:700px){ .fr{grid-template-columns:1fr} }
+
+        /* Buttons */
+        .btn { padding:9px 16px; border:none; border-radius:7px; font-family:inherit; font-size:11px; font-weight:700;
+            cursor:pointer; transition:all .2s; display:inline-flex; align-items:center; gap:6px; }
+        .btn-teal { background:linear-gradient(135deg,var(--teal),#14b8a6); color:var(--void); }
+        .btn-teal:hover { transform:translateY(-1px); box-shadow:0 5px 15px var(--teal-glow); }
+        .btn-amber { background:linear-gradient(135deg,var(--amber),#f59e0b); color:var(--void); }
+        .btn-sky { background:linear-gradient(135deg,var(--sky),#0ea5e9); color:var(--void); }
+        .btn-rose { background:linear-gradient(135deg,var(--rose),#f43f5e); color:white; }
+        .btn-ghost { background:transparent; border:1px solid var(--border); color:var(--text-mid); }
+        .btn-ghost:hover { border-color:var(--teal); color:var(--teal); }
+        .btn:disabled { opacity:.4; cursor:not-allowed; transform:none!important; }
+        .btn-row { display:flex; gap:6px; flex-wrap:wrap; }
+
+        /* Stats */
+        .stats { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin-bottom:10px; }
+        @media(max-width:900px){ .stats{grid-template-columns:repeat(3,1fr)} }
+        @media(max-width:500px){ .stats{grid-template-columns:repeat(2,1fr)} }
+        .sc { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:12px; position:relative; overflow:hidden; }
+        .sc::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; }
+        .sc.c1::before{background:var(--teal)} .sc.c2::before{background:var(--sky)} .sc.c3::before{background:var(--rose)}
+        .sc.c4::before{background:var(--amber)} .sc.c5::before{background:var(--indigo)}
+        .sc .sv { font-family:'JetBrains Mono'; font-size:24px; font-weight:700; }
+        .sc.c1 .sv{color:var(--teal)} .sc.c2 .sv{color:var(--sky)} .sc.c3 .sv{color:var(--rose)}
+        .sc.c4 .sv{color:var(--amber)} .sc.c5 .sv{color:var(--indigo)}
+        .sc .sl { font-size:8px; color:var(--text-dim); text-transform:uppercase; letter-spacing:1px; margin-top:2px; }
+
+        /* Lists */
+        .scroll-list { max-height:500px; overflow-y:auto; }
+        .paper { background:var(--elevated); border:1px solid var(--border); border-radius:9px; padding:12px;
+            margin-bottom:6px; transition:all .2s; cursor:pointer; }
+        .paper:hover { border-color:var(--teal); transform:translateX(2px); }
+        .paper-t { font-size:12px; font-weight:600; margin-bottom:3px; line-height:1.4; }
+        .paper-m { font-size:9px; color:var(--text-dim); margin-bottom:5px; }
+        .paper-a { font-size:10px; color:var(--text-mid); line-height:1.5; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+
+        /* Trial cards */
+        .trial { background:var(--elevated); border:1px solid var(--border); border-left:3px solid var(--sky);
+            border-radius:0 9px 9px 0; padding:12px; margin-bottom:6px; cursor:pointer; transition:all .2s; }
+        .trial:hover { border-color:var(--sky); transform:translateX(2px); }
+        .trial.recruiting { border-left-color:var(--emerald); }
+        .trial.completed { border-left-color:var(--text-dim); }
+        .trial.terminated { border-left-color:var(--rose); }
+        .trial-t { font-size:12px; font-weight:600; margin-bottom:4px; line-height:1.4; }
+        .trial-m { font-size:9px; color:var(--text-dim); display:flex; gap:8px; flex-wrap:wrap; margin-bottom:4px; }
+        .trial-status { padding:2px 8px; border-radius:12px; font-size:8px; font-weight:700; text-transform:uppercase; }
+        .status-recruiting { background:var(--emerald-dim); color:var(--emerald); }
+        .status-completed { background:rgba(100,116,139,.12); color:var(--text-mid); }
+        .status-active { background:var(--sky-dim); color:var(--sky); }
+        .status-terminated { background:var(--rose-dim); color:var(--rose); }
+        .status-default { background:var(--amber-dim); color:var(--amber); }
+
+        /* Gap cards */
+        .gap { background:var(--elevated); border-left:3px solid var(--rose); border-radius:0 9px 9px 0;
+            padding:12px 14px; margin-bottom:8px; }
+        .gap-t { font-family:'Sora'; font-size:12px; font-weight:700; margin-bottom:3px; }
+        .gap-d { font-size:11px; color:var(--text-mid); line-height:1.5; margin-bottom:6px; }
+        .gap-tags { display:flex; gap:3px; flex-wrap:wrap; }
+        .gap-tag { padding:2px 7px; border-radius:20px; font-size:8px; font-weight:600; }
+        .gap.sev-high { border-color:#f87171; }
+        .gap.sev-med { border-color:var(--amber); }
+        .gap.sev-low { border-color:var(--sky); }
+        .gap.sev-high .gap-tag { background:var(--rose-dim); color:var(--rose); }
+        .gap.sev-med .gap-tag { background:var(--amber-dim); color:var(--amber); }
+        .gap.sev-low .gap-tag { background:var(--sky-dim); color:var(--sky); }
+
+        /* Lens */
+        .lens-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; margin-bottom:12px; }
+        @media(max-width:900px){ .lens-grid{grid-template-columns:repeat(2,1fr)} }
+        .lens { background:var(--elevated); border:2px solid var(--border); border-radius:9px; padding:10px;
+            cursor:pointer; transition:all .2s; text-align:center; }
+        .lens:hover { border-color:var(--border-hover); transform:translateY(-1px); }
+        .lens.on { border-color:var(--teal); background:var(--teal-dim); }
+        .lens-icon { font-size:20px; margin-bottom:3px; }
+        .lens-name { font-size:10px; font-weight:700; }
+        .lens-desc { font-size:8px; color:var(--text-dim); margin-top:1px; }
+
+        /* Analysis */
+        .ac { background:var(--elevated); border:1px solid var(--border); border-radius:9px; padding:14px; margin-bottom:8px; }
+        .ac-hdr { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+        .ac-icon { font-size:18px; }
+        .ac-title { font-family:'Sora'; font-size:12px; font-weight:700; }
+        .ac-body { font-size:11px; color:var(--text-mid); line-height:1.7; white-space:pre-wrap; }
+
+        /* Console */
+        .console { background:#000; border:1px solid var(--border); border-radius:9px; padding:12px;
+            font-family:'JetBrains Mono'; font-size:10px; max-height:350px; overflow-y:auto; line-height:1.8; }
+        .cl { display:flex; gap:8px; }
+        .cl-t { color:var(--text-faint); white-space:nowrap; }
+        .cl-m { flex:1; }
+        .cl-m.ok{color:var(--emerald)} .cl-m.err{color:#f87171} .cl-m.warn{color:var(--amber)}
+        .cl-m.info{color:var(--sky)} .cl-m.sys{color:var(--indigo)}
+
+        /* Two col */
+        .cols { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+        @media(max-width:1000px){ .cols{grid-template-columns:1fr} }
+
+        /* Loading */
+        .loading { display:flex; align-items:center; gap:8px; padding:16px; justify-content:center; color:var(--text-mid); font-size:12px; }
+        .spin { width:16px; height:16px; border:2px solid var(--border); border-top-color:var(--teal);
+            border-radius:50%; animation:spin .8s linear infinite; }
+        @keyframes spin { to{transform:rotate(360deg)} }
+
+        /* Modal */
+        .modal { position:fixed; inset:0; background:rgba(0,0,0,.8); display:none; align-items:center;
+            justify-content:center; z-index:100; padding:16px; }
+        .modal.on { display:flex; }
+        .modal-c { background:var(--card); border:1px solid var(--border); border-radius:14px; max-width:650px;
+            width:100%; max-height:80vh; overflow-y:auto; }
+        .modal-h { padding:14px 18px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between;
+            align-items:center; position:sticky; top:0; background:var(--card); z-index:10; }
+        .modal-t { font-family:'Sora'; font-size:14px; font-weight:700; }
+        .modal-x { background:none; border:none; color:var(--text-dim); font-size:20px; cursor:pointer; }
+        .modal-b { padding:16px; }
+
+        .toast { position:fixed; bottom:16px; left:50%; transform:translateX(-50%) translateY(70px);
+            background:var(--card); border:1px solid var(--teal); padding:8px 20px; border-radius:9px;
+            font-size:11px; font-weight:600; opacity:0; transition:all .3s; z-index:200; }
+        .toast.on { transform:translateX(-50%) translateY(0); opacity:1; }
+
+        /* Free banner */
+        .free-banner { background:linear-gradient(135deg,var(--teal-dim),var(--indigo-dim)); border:1px solid var(--teal);
+            border-radius:10px; padding:10px 16px; margin-bottom:10px; display:flex; align-items:center; gap:10px; }
+        .free-banner .fb-icon { font-size:20px; }
+        .free-banner .fb-text { font-size:11px; color:var(--text); line-height:1.5; }
+        .free-banner strong { color:var(--teal); }
+
+        ::-webkit-scrollbar { width:4px; }
+        ::-webkit-scrollbar-track { background:var(--void); }
+        ::-webkit-scrollbar-thumb { background:var(--elevated); border-radius:2px; }
+    </style>
+</head>
+<body>
+<div class="atmo"></div><div class="scanline"></div>
+<div class="app">
+    <!-- Header -->
+    <header class="hdr">
+        <div class="hdr-left">
+            <div class="hdr-icon">🔬</div>
+            <div><div class="hdr-title">KRISTAL PATHFINDER</div><div class="hdr-sub">Disease Gap Intelligence • v2.0</div></div>
+        </div>
+        <div class="hdr-apis" id="apiDots"></div>
+        <div class="hdr-actions">
+            <button class="hdr-btn" onclick="openModal('setModal')">⚙️ API Keys</button>
+            <button class="hdr-btn" style="background:linear-gradient(135deg,var(--indigo),var(--teal));color:white;border:none;" onclick="openModal('broadcastModal')">📡 Broadcast</button>
+            <button class="hdr-btn" onclick="exportBrief()">📄 Export</button>
+            <button class="hdr-btn" onclick="resetAll()">🗑️ Reset</button>
+        </div>
+    </header>
+
+    <!-- Free banner -->
+    <div class="free-banner">
+        <span class="fb-icon">🌍</span>
+        <div class="fb-text"><strong>100% Free for researchers.</strong> PubMed, OpenAlex, and ClinicalTrials.gov require <strong>zero API keys</strong>. Add Claude/SERP/Qdrant keys for AI-powered deep analysis — but the core works for everyone, everywhere.</div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats">
+        <div class="sc c1"><div class="sv" id="sPapers">0</div><div class="sl">Papers</div></div>
+        <div class="sc c2"><div class="sv" id="sTrials">0</div><div class="sl">Trials</div></div>
+        <div class="sc c3"><div class="sv" id="sGaps">0</div><div class="sl">Gaps</div></div>
+        <div class="sc c4"><div class="sv" id="sHypo">0</div><div class="sl">Hypotheses</div></div>
+        <div class="sc c5"><div class="sv" id="sScans">0</div><div class="sl">Scans</div></div>
+    </div>
+
+    <!-- Nav -->
+    <nav class="nav">
+        <button class="nav-btn on" onclick="tab('scan',this)">🔬 Scanner</button>
+        <button class="nav-btn" onclick="tab('papers',this)">📄 Papers <span class="nc" id="nP">0</span></button>
+        <button class="nav-btn" onclick="tab('trials',this)">🏥 Trials <span class="nc" id="nT">0</span></button>
+        <button class="nav-btn" onclick="tab('gaps',this)">🕳️ Gaps <span class="nc" id="nG">0</span></button>
+        <button class="nav-btn" onclick="tab('lens',this)">🔍 Multi-Lens</button>
+        <button class="nav-btn" onclick="tab('hypo',this)">💡 Hypotheses</button>
+        <button class="nav-btn" onclick="tab('web',this)">🌐 Web Intel</button>
+        <button class="nav-btn" onclick="tab('log',this)">💻 Console</button>
+    </nav>
+
+    <!-- ═══ SCANNER ═══ -->
+    <div class="panel on" id="p-scan">
+        <div class="card">
+            <div class="card-hdr">
+                <div class="card-t">🔬 Disease Scanner <span class="badge badge-teal">FREE</span> <span class="badge badge-sky">PubMed</span> <span class="badge badge-indigo">OpenAlex</span> <span class="badge badge-emerald">ClinicalTrials.gov</span></div>
+            </div>
+            <div class="fg">
+                <label class="fl">Disease or Condition</label>
+                <input type="text" class="fi" id="inDisease" placeholder="e.g., Treatment-resistant schizophrenia, Triple-negative breast cancer, Long COVID">
+            </div>
+            <div class="fr">
+                <div class="fg"><label class="fl">Molecular / Mechanism Focus (optional)</label>
+                    <input type="text" class="fi" id="inMech" placeholder="e.g., NMDA receptor, PD-L1, IL-6"></div>
+                <div class="fg"><label class="fl">Intervention / Drug (optional — for trial search)</label>
+                    <input type="text" class="fi" id="inIntv" placeholder="e.g., Pembrolizumab, Lithium, CBT"></div>
+            </div>
+            <div class="fr">
+                <div class="fg"><label class="fl">Time Range</label>
+                    <select class="fs" id="inYears"><option value="2">Last 2 years</option><option value="5" selected>Last 5 years</option><option value="10">Last 10 years</option></select></div>
+                <div class="fg"><label class="fl">Max Papers</label>
+                    <select class="fs" id="inMax"><option value="10">10</option><option value="20" selected>20</option><option value="40">40</option></select></div>
+            </div>
+            <div class="btn-row" style="margin-top:4px;">
+                <button class="btn btn-teal" onclick="runFullScan()" id="scanBtn">🔬 Full Scan (Papers + Trials + Gaps)</button>
+                <button class="btn btn-ghost" onclick="qs('alzheimers')">Alzheimer's</button>
+                <button class="btn btn-ghost" onclick="qs('als')">ALS</button>
+                <button class="btn btn-ghost" onclick="qs('pancreatic')">Pancreatic Ca</button>
+                <button class="btn btn-ghost" onclick="qs('lupus')">Lupus</button>
+                <button class="btn btn-ghost" onclick="qs('longcovid')">Long COVID</button>
+            </div>
+        </div>
+        <div id="scanProg" style="display:none">
+            <div class="card" style="text-align:center;padding:24px">
+                <div class="loading"><div class="spin"></div><span id="scanStat">Initializing...</span></div>
+                <div style="margin-top:8px;font-size:10px;color:var(--text-dim)" id="scanDetail"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ PAPERS ═══ -->
+    <div class="panel" id="p-papers">
+        <div class="card">
+            <div class="card-hdr">
+                <div class="card-t">📄 Literature Results</div>
+                <div class="btn-row"><button class="btn btn-ghost" onclick="S.papers=[];renderPapers();updateStats()" style="padding:5px 10px;font-size:9px">Clear</button></div>
+            </div>
+            <div class="scroll-list" id="paperList"><div style="text-align:center;padding:30px;color:var(--text-dim)">Run a scan to fetch real papers</div></div>
+        </div>
+    </div>
+
+    <!-- ═══ TRIALS ═══ -->
+    <div class="panel" id="p-trials">
+        <div class="card">
+            <div class="card-hdr">
+                <div class="card-t">🏥 Clinical Trials <span class="badge badge-emerald">ClinicalTrials.gov</span></div>
+                <div class="btn-row">
+                    <button class="btn btn-ghost" onclick="filterTrials('all')" style="padding:5px 10px;font-size:9px">All</button>
+                    <button class="btn btn-ghost" onclick="filterTrials('recruiting')" style="padding:5px 10px;font-size:9px">Recruiting</button>
+                    <button class="btn btn-ghost" onclick="filterTrials('completed')" style="padding:5px 10px;font-size:9px">Completed</button>
+                </div>
+            </div>
+            <div id="trialStats" style="margin-bottom:10px"></div>
+            <div class="scroll-list" id="trialList"><div style="text-align:center;padding:30px;color:var(--text-dim)">Trials appear after scanning</div></div>
+        </div>
+    </div>
+
+    <!-- ═══ GAPS ═══ -->
+    <div class="panel" id="p-gaps">
+        <div class="cols">
+            <div class="card">
+                <div class="card-hdr">
+                    <div class="card-t">🕳️ Detected Gaps</div>
+                    <button class="btn btn-ghost" onclick="exportGaps()" style="padding:5px 10px;font-size:9px">Export JSON</button>
+                </div>
+                <div class="scroll-list" id="gapList"><div style="text-align:center;padding:30px;color:var(--text-dim)">Gaps appear after scanning</div></div>
+            </div>
+            <div>
+                <div class="card">
+                    <div class="card-hdr"><div class="card-t">📊 Gap Categories</div></div>
+                    <div id="gapCats" style="color:var(--text-dim);font-size:11px;padding:10px">No data yet</div>
+                </div>
+                <div class="card">
+                    <div class="card-hdr"><div class="card-t">🏥 Trial Coverage Analysis</div></div>
+                    <div id="trialGapCross" style="color:var(--text-dim);font-size:11px;padding:10px">Run scan to see trial vs gap overlap</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ MULTI-LENS ═══ -->
+    <div class="panel" id="p-lens">
+        <div class="card">
+            <div class="card-hdr"><div class="card-t">🔍 Multi-Lens Analysis <span class="badge badge-indigo">Claude AI</span></div></div>
+            <p style="font-size:11px;color:var(--text-mid);margin-bottom:12px">Select lenses to analyze your papers & trials through. Uses Claude API if available, local intelligence otherwise.</p>
+            <div class="lens-grid" id="lensGrid"></div>
+            <div class="btn-row" style="margin-top:6px">
+                <button class="btn btn-teal" onclick="runLens()" id="lensBtn">🔍 Run Analysis</button>
+                <button class="btn btn-ghost" onclick="LENSES.forEach(l=>S.selLens.add(l.id));renderLenses()">All</button>
+                <button class="btn btn-ghost" onclick="S.selLens.clear();renderLenses()">Clear</button>
+            </div>
+        </div>
+        <div id="lensResults"></div>
+    </div>
+
+    <!-- ═══ HYPOTHESES ═══ -->
+    <div class="panel" id="p-hypo">
+        <div class="card">
+            <div class="card-hdr">
+                <div class="card-t">💡 Hypothesis Generator <span class="badge badge-amber">From Gaps + Trials</span></div>
+                <button class="btn btn-amber" onclick="genHypo()" style="padding:7px 14px;font-size:10px">⚡ Generate</button>
+            </div>
+            <div id="hypoList" style="color:var(--text-dim);text-align:center;padding:24px;font-size:12px">
+                Scan first → detect gaps → generate testable hypotheses
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ WEB INTEL ═══ -->
+    <div class="panel" id="p-web">
+        <div class="card">
+            <div class="card-hdr"><div class="card-t">🌐 Web Intelligence <span class="badge badge-amber">SERP API</span></div></div>
+            <p style="font-size:11px;color:var(--text-mid);margin-bottom:12px">Search the broader web for news, guidelines, and non-indexed resources. Requires SERP API key.</p>
+            <div class="fr">
+                <div class="fg"><label class="fl">Search Query</label>
+                    <input type="text" class="fi" id="serpQ" placeholder="e.g., new treatments for ALS 2025"></div>
+                <div class="fg"><label class="fl">Focus</label>
+                    <select class="fs" id="serpFocus"><option value="">General</option><option value="clinical guidelines">Guidelines</option><option value="drug approval FDA">FDA/Approvals</option><option value="research funding NIH">Funding/NIH</option><option value="patient outcomes">Patient Outcomes</option></select></div>
+            </div>
+            <div class="btn-row">
+                <button class="btn btn-amber" onclick="runSerp()">🔍 Search Web</button>
+                <button class="btn btn-ghost" onclick="autoSerp()">🔥 Auto-search from disease</button>
+            </div>
+            <div id="serpResults" style="margin-top:12px"></div>
+        </div>
+    </div>
+
+    <!-- ═══ CONSOLE ═══ -->
+    <div class="panel" id="p-log">
+        <div class="card">
+            <div class="card-hdr">
+                <div class="card-t">💻 System Console</div>
+                <div class="btn-row">
+                    <button class="btn btn-ghost" onclick="exportLogs()" style="padding:5px 10px;font-size:9px">Export</button>
+                    <button class="btn btn-ghost" onclick="document.getElementById('con').innerHTML='';S.logs=[];clog('Console cleared','sys')" style="padding:5px 10px;font-size:9px">Clear</button>
+                </div>
+            </div>
+            <div class="console" id="con"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal" id="setModal">
+    <div class="modal-c">
+        <div class="modal-h"><div class="modal-t">⚙️ API Configuration</div><button class="modal-x" onclick="closeModal('setModal')">×</button></div>
+        <div class="modal-b">
+            <div class="free-banner" style="margin-bottom:16px"><span class="fb-icon">✅</span>
+                <div class="fb-text"><strong>3 APIs are free and need no key:</strong> PubMed (NCBI), OpenAlex, and ClinicalTrials.gov. The keys below are optional enhancements.</div></div>
+            <div class="fg"><label class="fl">NCBI API Key (optional — higher PubMed rate limits)</label>
+                <input type="text" class="fi" id="kNcbi" placeholder="Get free at ncbi.nlm.nih.gov/account/settings">
+                <div style="font-size:9px;color:var(--text-dim);margin-top:3px">Free — just creates an account. Raises limit from 3 to 10 requests/second.</div></div>
+            <div class="fg"><label class="fl">Claude API Key (optional — AI-powered analysis & hypotheses)</label>
+                <input type="password" class="fi" id="kClaude" placeholder="sk-ant-...">
+                <div style="font-size:9px;color:var(--text-dim);margin-top:3px">Powers Multi-Lens analysis and intelligent hypothesis generation.</div></div>
+            <div class="fg"><label class="fl">SERP API Key (optional — web intelligence search)</label>
+                <input type="password" class="fi" id="kSerp" placeholder="serpapi.com key">
+                <div style="font-size:9px;color:var(--text-dim);margin-top:3px">100 free searches/month at serpapi.com. Powers the Web Intel tab.</div></div>
+            <div class="fg"><label class="fl">Qdrant URL (optional — persistent vector memory)</label>
+                <input type="text" class="fi" id="kQdrant" placeholder="http://localhost:6333 or Qdrant Cloud URL">
+                <div style="font-size:9px;color:var(--text-dim);margin-top:3px">Stores paper embeddings for similarity search across sessions.</div></div>
+            <div class="fg"><label class="fl">Qdrant API Key (if using Qdrant Cloud)</label>
+                <input type="password" class="fi" id="kQdrantKey" placeholder="qdrant cloud api key"></div>
+            <div class="btn-row" style="margin-top:14px">
+                <button class="btn btn-teal" onclick="saveKeys()" style="flex:1">💾 Save Configuration</button>
+                <button class="btn btn-ghost" onclick="closeModal('setModal')">Cancel</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detail Modal -->
+<div class="modal" id="detModal">
+    <div class="modal-c" style="max-width:700px">
+        <div class="modal-h"><div class="modal-t" id="detTitle">Detail</div><button class="modal-x" onclick="closeModal('detModal')">×</button></div>
+        <div class="modal-b" id="detBody"></div>
+    </div>
+</div>
+
+<!-- Broadcast Modal -->
+<div class="modal" id="broadcastModal">
+    <div class="modal-c" style="max-width:800px">
+        <div class="modal-h">
+            <div class="modal-t">📡 Public Research Report</div>
+            <button class="modal-x" onclick="closeModal('broadcastModal')">×</button>
+        </div>
+        <div class="modal-b">
+            <div style="font-size:11px;color:var(--text-mid);margin-bottom:12px;line-height:1.5;">
+                Generate a public-ready Markdown report for <strong style="color:var(--teal)">Dev.to, GitHub, OSF, or any blog</strong>. 
+                Scientists searching for research gaps will find your reports organically.
+            </div>
+            <button class="btn btn-teal" onclick="generateBroadcast()" style="margin-bottom:12px">🔬 Generate Public Report</button>
+            <div id="broadcastOutput" style="background:var(--input);border:1px solid var(--border);border-radius:8px;padding:14px;font-family:'JetBrains Mono',monospace;font-size:10px;line-height:1.6;white-space:pre-wrap;max-height:400px;overflow-y:auto;color:var(--text-mid)">
+Click "Generate Public Report" after running a scan.
+
+Reports include:
+• Research gaps detected (by severity)
+• Active trials summary
+• Key papers found
+• Generated hypotheses
+• Proper attribution
+
+Ready for: Dev.to | GitHub | OSF | ResearchGate | Personal blog
+            </div>
+            <div style="margin-top:12px;display:flex;gap:8px">
+                <button class="btn btn-ghost" onclick="copyBroadcast()">📋 Copy Markdown</button>
+                <button class="btn btn-ghost" onclick="downloadBroadcast()">💾 Download .md</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Attribution Footer -->
+<footer style="margin-top:20px;padding:20px;background:var(--card);border:1px solid var(--border);border-radius:12px;text-align:center;">
+    <div style="font-family:'Sora';font-size:14px;font-weight:700;margin-bottom:6px;background:linear-gradient(135deg,var(--teal),var(--amber));-webkit-background-clip:text;-webkit-text-fill-color:transparent;">
+        KRISTAL PATHFINDER
+    </div>
+    <div style="font-size:12px;color:var(--text-mid);margin-bottom:8px;">
+        Created by <strong style="color:var(--text);">Mullair Jeudi MD</strong> · <a href="https://github.com/mullairj" target="_blank" style="color:var(--teal);text-decoration:none;">Kristal Labs</a>
+    </div>
+    <div style="font-size:10px;color:var(--text-dim);line-height:1.6;max-width:600px;margin:0 auto;">
+        Free for researchers worldwide. No accounts, no paywalls, no data collection.<br>
+        In ~30 seconds, surface gaps that would take days to compile manually.<br>
+        <span style="color:var(--text-faint);">This tool supports human judgment — it does not replace it.</span>
+    </div>
+    <div style="margin-top:12px;display:flex;justify-content:center;gap:12px;flex-wrap:wrap;">
+        <a href="https://github.com/mullairj/kristal-pathfinder" target="_blank" style="font-size:10px;color:var(--text-dim);text-decoration:none;padding:4px 10px;background:var(--elevated);border-radius:6px;">GitHub</a>
+        <a href="https://osf.io/" target="_blank" style="font-size:10px;color:var(--text-dim);text-decoration:none;padding:4px 10px;background:var(--elevated);border-radius:6px;">OSF</a>
+        <span style="font-size:10px;color:var(--text-faint);padding:4px 10px;">MIT License · 2025</span>
+    </div>
+</footer>
+
+<script>
+// ═══════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════
+const S = {
+    keys: JSON.parse(localStorage.getItem('pathfinder_keys')||'{}'),
+    papers:[], trials:[], gaps:[], hypotheses:[], scans:0, logs:[],
+    selLens: new Set(), trialFilter:'all'
+};
+
+// ═══════════════════════════════════════
+// MEDICAL RESEARCH LENSES
+// ═══════════════════════════════════════
+const LENSES = [
+    { id:'methodology', name:'Methodology Critic', icon:'🔬', desc:'Sample sizes, controls, bias',
+      prompt:'Analyze these papers for methodological weaknesses: sample sizes, control groups, blinding, statistical methods, selection bias, confounders. Rate overall evidence quality.' },
+    { id:'population', name:'Population Gaps', icon:'👥', desc:'Missing demographics & cohorts',
+      prompt:'Identify UNDERREPRESENTED patient populations: age groups, sex/gender, racial/ethnic diversity, socioeconomic factors, geographic coverage, comorbidity profiles. Which populations urgently need more research?' },
+    { id:'biomarker', name:'Biomarker Opportunities', icon:'🧬', desc:'Diagnostic & prognostic markers',
+      prompt:'Identify biomarker opportunities: unvalidated biomarkers, missing diagnostic markers, prognostic indicators, companion diagnostics, liquid biopsy opportunities. What biomarkers would accelerate this field?' },
+    { id:'translation', name:'Clinical Translation', icon:'💊', desc:'Bench-to-bedside barriers',
+      prompt:'Analyze translational gaps: promising preclinical findings lacking trials, targets without candidates, failed translations and why, regulatory barriers, manufacturing challenges, cost-effectiveness gaps.' },
+    { id:'longitudinal', name:'Longitudinal Gaps', icon:'📅', desc:'Missing long-term data',
+      prompt:'Analyze temporal gaps: studies with short follow-up, diseases lacking natural history data, treatments without long-term safety data, missing progression models, inadequate survival analyses.' },
+    { id:'mechanism', name:'Mechanistic Blindspots', icon:'⚙️', desc:'Unknown pathways & interactions',
+      prompt:'Identify mechanistic knowledge gaps: incomplete pathways, unexplained heterogeneity, unknown resistance mechanisms, gene-environment gaps, epigenetic factors, microbiome connections unexplored.' }
+];
+
+// ═══════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════
+function init() {
+    loadKeys(); renderLenses(); renderApiDots();
+    clog('PATHFINDER v2 initialized','sys');
+    clog('FREE APIs ready: PubMed + OpenAlex + ClinicalTrials.gov','ok');
+    if(S.keys.claude) clog('Claude API key loaded','ok');
+    if(S.keys.serp) clog('SERP API key loaded','ok');
+    if(S.keys.qdrant) clog('Qdrant connection configured','ok');
+}
+
+function loadKeys() {
+    if(S.keys.ncbi)document.getElementById('kNcbi').value=S.keys.ncbi;
+    if(S.keys.claude)document.getElementById('kClaude').value=S.keys.claude;
+    if(S.keys.serp)document.getElementById('kSerp').value=S.keys.serp;
+    if(S.keys.qdrant)document.getElementById('kQdrant').value=S.keys.qdrant;
+    if(S.keys.qdrantKey)document.getElementById('kQdrantKey').value=S.keys.qdrantKey;
+}
+
+function saveKeys() {
+    S.keys = { ncbi:gv('kNcbi'), claude:gv('kClaude'), serp:gv('kSerp'), qdrant:gv('kQdrant'), qdrantKey:gv('kQdrantKey') };
+    localStorage.setItem('pathfinder_keys', JSON.stringify(S.keys));
+    // Sync to COMMAND
+    try { const ck=JSON.parse(localStorage.getItem('command_keys')||'{}');
+        if(S.keys.claude)ck.claude=S.keys.claude; if(S.keys.serp)ck.serp=S.keys.serp;
+        localStorage.setItem('command_keys',JSON.stringify(ck)); } catch(e){}
+    closeModal('setModal'); renderApiDots(); clog('API keys saved','ok'); toast('Configuration saved');
+}
+
+function renderApiDots() {
+    const apis = [
+        { name:'PubMed', on:true }, { name:'OpenAlex', on:true }, { name:'Trials', on:true },
+        { name:'Claude', on:!!S.keys.claude }, { name:'SERP', on:!!S.keys.serp }, { name:'Qdrant', on:!!S.keys.qdrant }
+    ];
+    document.getElementById('apiDots').innerHTML = apis.map(a =>
+        `<div class="api-dot ${a.on?'on':'off'}"><span>${a.on?'●':'○'}</span>${a.name}</div>`).join('');
+}
+
+function gv(id){ return document.getElementById(id).value.trim(); }
+
+// ═══════════════════════════════════════
+// NAV
+// ═══════════════════════════════════════
+function tab(id, btn) {
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('on'));
+    document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('on'));
+    document.getElementById('p-'+id).classList.add('on');
+    if(btn) btn.classList.add('on');
+}
+
+// ═══════════════════════════════════════
+// PUBMED API (FREE)
+// ═══════════════════════════════════════
+async function searchPubMed(query, max, years) {
+    clog(`PubMed: "${query}"...`,'info');
+    const minD = new Date().getFullYear()-years;
+    let url=`https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=${encodeURIComponent(query)}&retmax=${max}&retmode=json&mindate=${minD}&maxdate=${new Date().getFullYear()}&sort=relevance`;
+    if(S.keys.ncbi) url+=`&api_key=${S.keys.ncbi}`;
+    const r=await fetch(url); const d=await r.json();
+    const ids=d.esearchresult?.idlist||[];
+    clog(`PubMed: ${ids.length} IDs found`,'ok');
+    if(!ids.length) return [];
+
+    let sUrl=`https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=${ids.join(',')}&retmode=json`;
+    if(S.keys.ncbi) sUrl+=`&api_key=${S.keys.ncbi}`;
+    const sr=await fetch(sUrl); const sd=await sr.json();
+    const papers=[];
+    for(const id of ids){ const p=sd.result?.[id]; if(!p)continue;
+        papers.push({ id:'pm-'+id, pmid:id, title:p.title||'Untitled',
+            authors:(p.authors||[]).map(a=>a.name).slice(0,4).join(', '),
+            year:p.pubdate?.split(' ')[0]||'', journal:p.fulljournalname||p.source||'',
+            source:'PubMed', url:`https://pubmed.ncbi.nlm.nih.gov/${id}/`, abstract:'' }); }
+
+    // Fetch abstracts
+    try { let aUrl=`https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=${ids.slice(0,12).join(',')}&retmode=xml`;
+        if(S.keys.ncbi) aUrl+=`&api_key=${S.keys.ncbi}`;
+        const ar=await fetch(aUrl); const at=await ar.text();
+        const xml=new DOMParser().parseFromString(at,'text/xml');
+        xml.querySelectorAll('PubmedArticle').forEach(art=>{
+            const pmid=art.querySelector('PMID')?.textContent;
+            const abs=art.querySelector('AbstractText')?.textContent;
+            if(pmid&&abs){ const p=papers.find(pp=>pp.pmid===pmid); if(p)p.abstract=abs; }
+        }); clog(`PubMed: ${xml.querySelectorAll('PubmedArticle').length} abstracts fetched`,'ok');
+    } catch(e){ clog('PubMed abstracts partial: '+e.message,'warn'); }
+    return papers;
+}
+
+// ═══════════════════════════════════════
+// OPENALEX API (FREE)
+// ═══════════════════════════════════════
+async function searchOpenAlex(query, max) {
+    clog(`OpenAlex: "${query}"...`,'info');
+    const url=`https://api.openalex.org/works?search=${encodeURIComponent(query)}&per_page=${max}&sort=relevance_score:desc&mailto=pathfinder@kristallabs.dev`;
+    const r=await fetch(url); const d=await r.json();
+    const results=d.results||[];
+    clog(`OpenAlex: ${results.length} papers`,'ok');
+    return results.map(r=>({
+        id:'oa-'+(r.id?.replace('https://openalex.org/','')||Date.now()),
+        title:r.title||'Untitled',
+        authors:(r.authorships||[]).map(a=>a.author?.display_name).filter(Boolean).slice(0,4).join(', '),
+        year:r.publication_year||'', journal:r.primary_location?.source?.display_name||'',
+        source:'OpenAlex', url:r.doi?`https://doi.org/${r.doi.replace('https://doi.org/','')}`:(r.id||'#'),
+        abstract:r.abstract_inverted_index?rebuildAbs(r.abstract_inverted_index):'',
+        cited_by:r.cited_by_count||0,
+        concepts:(r.concepts||[]).slice(0,5).map(c=>c.display_name)
+    }));
+}
+function rebuildAbs(inv){ if(!inv)return''; const w=[];
+    for(const[word,pos]of Object.entries(inv)) for(const p of pos) w[p]=word;
+    return w.filter(Boolean).join(' ').slice(0,600); }
+
+// ═══════════════════════════════════════
+// CLINICALTRIALS.GOV API v2 (FREE!)
+// ═══════════════════════════════════════
+async function searchTrials(disease, intervention, max=20) {
+    clog(`ClinicalTrials.gov: "${disease}"...`,'info');
+    let url=`https://clinicaltrials.gov/api/v2/studies?format=json&countTotal=true&pageSize=${max}`;
+    url+=`&query.cond=${encodeURIComponent(disease)}`;
+    if(intervention) url+=`&query.intr=${encodeURIComponent(intervention)}`;
+
+    const r=await fetch(url); const d=await r.json();
+    const studies=d.studies||[];
+    const total=d.totalCount||studies.length;
+    clog(`ClinicalTrials.gov: ${studies.length} of ${total} total trials`,'ok');
+
+    return studies.map(s=>{
+        const id_mod=s.protocolSection?.identificationModule||{};
+        const status_mod=s.protocolSection?.statusModule||{};
+        const design_mod=s.protocolSection?.designModule||{};
+        const elig_mod=s.protocolSection?.eligibilityModule||{};
+        const sponsor_mod=s.protocolSection?.sponsorCollaboratorsModule||{};
+        const desc_mod=s.protocolSection?.descriptionModule||{};
+        const phase_list=design_mod?.phases||[];
+        const conditions=(s.protocolSection?.conditionsModule?.conditions||[]);
+        const interventions=(s.protocolSection?.armsInterventionsModule?.interventions||[]);
+
+        const rawStatus=status_mod?.overallStatus||'UNKNOWN';
+        let statusClass='default';
+        if(rawStatus.includes('RECRUITING')&&!rawStatus.includes('NOT'))statusClass='recruiting';
+        else if(rawStatus==='COMPLETED')statusClass='completed';
+        else if(rawStatus.includes('ACTIVE'))statusClass='active';
+        else if(rawStatus.includes('TERMINATED')||rawStatus.includes('WITHDRAWN'))statusClass='terminated';
+
+        return {
+            nctId: id_mod.nctId||'',
+            title: id_mod.briefTitle||id_mod.officialTitle||'Untitled',
+            status: rawStatus.replace(/_/g,' '),
+            statusClass,
+            phase: phase_list.join(', ')||'N/A',
+            sponsor: sponsor_mod?.leadSponsor?.name||'',
+            conditions: conditions.slice(0,3),
+            interventions: interventions.map(i=>`${i.type||''}: ${i.name||''}`).slice(0,3),
+            enrollment: design_mod?.enrollmentInfo?.count||elig_mod?.maximumAge||'—',
+            startDate: status_mod?.startDateStruct?.date||'',
+            description: desc_mod?.briefSummary||'',
+            eligibility: elig_mod?.eligibilityCriteria||'',
+            studyType: design_mod?.studyType||'',
+            url: `https://clinicaltrials.gov/study/${id_mod.nctId||''}`
+        };
+    });
+}
+
+// ═══════════════════════════════════════
+// SERP API (optional)
+// ═══════════════════════════════════════
+async function serpSearch(query) {
+    if(!S.keys.serp){ toast('Add SERP API key in Settings'); return []; }
+    clog(`SERP: "${query}"...`,'info');
+    const url=`https://serpapi.com/search.json?q=${encodeURIComponent(query)}&api_key=${S.keys.serp}&num=10`;
+    const r=await fetch(url); const d=await r.json();
+    const results=d.organic_results||[];
+    clog(`SERP: ${results.length} results`,'ok');
+    return results;
+}
+
+// ═══════════════════════════════════════
+// QDRANT (optional — vector memory)
+// ═══════════════════════════════════════
+async function qdrantStore(papers) {
+    if(!S.keys.qdrant) return;
+    try {
+        const headers={'Content-Type':'application/json'};
+        if(S.keys.qdrantKey) headers['api-key']=S.keys.qdrantKey;
+        // Ensure collection exists
+        await fetch(`${S.keys.qdrant}/collections/pathfinder_papers`,{method:'PUT',headers,
+            body:JSON.stringify({vectors:{size:384,distance:'Cosine'}})}).catch(()=>{});
+        // Store papers as points (using hash of title as simple vector substitute)
+        const points=papers.slice(0,20).map((p,i)=>({
+            id:Date.now()+i, vector:simpleHash(p.title+p.abstract),
+            payload:{title:p.title,authors:p.authors,year:p.year,source:p.source,abstract:(p.abstract||'').slice(0,500)}
+        }));
+        await fetch(`${S.keys.qdrant}/collections/pathfinder_papers/points`,{method:'PUT',headers,
+            body:JSON.stringify({points})});
+        clog(`Qdrant: Stored ${points.length} papers in vector memory`,'ok');
+    } catch(e){ clog('Qdrant: '+e.message,'warn'); }
+}
+// Simple hash to 384-dim vector (for demo; real impl would use embeddings API)
+function simpleHash(text) {
+    const v=new Array(384).fill(0);
+    for(let i=0;i<text.length;i++) v[i%384]+=(text.charCodeAt(i)/255-0.5)*0.1;
+    const mag=Math.sqrt(v.reduce((s,x)=>s+x*x,0))||1;
+    return v.map(x=>x/mag);
+}
+
+// ═══════════════════════════════════════
+// FULL SCAN
+// ═══════════════════════════════════════
+async function runFullScan() {
+    const disease=gv('inDisease'); if(!disease){toast('Enter a disease');return;}
+    const mech=gv('inMech'); const intv=gv('inIntv');
+    const years=parseInt(gv('inYears')); const max=parseInt(gv('inMax'));
+    const query=mech?`${disease} ${mech}`:disease;
+
+    document.getElementById('scanBtn').disabled=true;
+    document.getElementById('scanProg').style.display='block';
+    const stat=document.getElementById('scanStat');
+    const det=document.getElementById('scanDetail');
+
+    try {
+        // 1. PubMed
+        stat.textContent='Searching PubMed...'; det.textContent='Fetching papers + abstracts';
+        const pm=await searchPubMed(query,Math.ceil(max*0.6),years);
+
+        // 2. OpenAlex
+        stat.textContent='Searching OpenAlex...'; det.textContent='Cross-referencing open scholarly graph';
+        const oa=await searchOpenAlex(query,Math.ceil(max*0.5));
+
+        // 3. Deduplicate papers
+        const seen=new Set();
+        S.papers=[...pm,...oa].filter(p=>{
+            const k=p.title.toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,40);
+            if(seen.has(k))return false; seen.add(k); return true;
+        }).slice(0,max);
+
+        // 4. Clinical Trials
+        stat.textContent='Querying ClinicalTrials.gov...'; det.textContent='Fetching active & completed trials';
+        S.trials=await searchTrials(disease,intv,20);
+
+        // 5. Qdrant store
+        if(S.keys.qdrant){ stat.textContent='Storing in Qdrant vector memory...'; await qdrantStore(S.papers); }
+
+        // 6. Gap detection
+        stat.textContent='Analyzing gaps...'; det.textContent='Cross-referencing papers, trials, and patterns';
+        detectGaps(disease, mech);
+
+        S.scans++;
+        clog(`SCAN COMPLETE: ${S.papers.length} papers, ${S.trials.length} trials, ${S.gaps.length} gaps`,'ok');
+
+        renderPapers(); renderTrials(); renderGaps(); updateStats();
+        toast(`Found ${S.papers.length} papers + ${S.trials.length} trials + ${S.gaps.length} gaps`);
+        // Auto-navigate to gaps
+        document.querySelectorAll('.nav-btn')[3].click();
+
+    } catch(err){ clog('Scan error: '+err.message,'err'); toast('Scan error — check console'); }
+
+    document.getElementById('scanBtn').disabled=false;
+    document.getElementById('scanProg').style.display='none';
+}
+
+function qs(preset) {
+    const presets={
+        alzheimers:['Alzheimer\'s disease','amyloid beta tau pathology',''],
+        als:['Amyotrophic lateral sclerosis','TDP-43 SOD1 motor neuron','Riluzole'],
+        pancreatic:['Pancreatic ductal adenocarcinoma','KRAS mutation stroma',''],
+        lupus:['Systemic lupus erythematosus','type I interferon autoantibody','Belimumab'],
+        longcovid:['Post-acute sequelae SARS-CoV-2','neuroinflammation fatigue','']
+    };
+    const[d,m,i]=presets[preset];
+    document.getElementById('inDisease').value=d;
+    document.getElementById('inMech').value=m;
+    document.getElementById('inIntv').value=i;
+    runFullScan();
+}
+
+// ═══════════════════════════════════════
+// GAP DETECTION
+// ═══════════════════════════════════════
+function detectGaps(disease, mech) {
+    S.gaps=[];
+    const abs=S.papers.map(p=>(p.abstract||'').toLowerCase()).join(' ');
+    const titles=S.papers.map(p=>p.title.toLowerCase()).join(' ');
+    const allText=abs+' '+titles;
+    const trialStatuses=S.trials.map(t=>t.status.toLowerCase());
+    const trialPhases=S.trials.map(t=>t.phase.toLowerCase()).join(' ');
+    const trialDescs=S.trials.map(t=>(t.description||'').toLowerCase()).join(' ');
+    const recruiting=S.trials.filter(t=>t.statusClass==='recruiting').length;
+    const years=S.papers.map(p=>parseInt(p.year)).filter(Boolean);
+    const recentPapers=years.filter(y=>y>=2024).length;
+
+    const patterns = [
+        { check:()=>!allText.includes('longitudinal')&&!allText.includes('long-term follow'),
+          title:'Longitudinal Data Deficit', desc:`No studies address long-term outcomes or disease progression tracking for ${disease}. Natural history models and treatment durability remain unknown.`,
+          sev:'high', tags:['longitudinal','follow-up','natural-history'], cat:'Temporal' },
+        { check:()=>!allText.includes('pediatric')&&!allText.includes('children')&&!allText.includes('adolescent'),
+          title:'Pediatric Population Gap', desc:'No studies address pediatric or adolescent populations. Age-specific manifestations and dosing are unknown.',
+          sev:'high', tags:['pediatric','age-specific'], cat:'Population' },
+        { check:()=>!allText.includes('biomarker')&&!allText.includes('diagnostic marker')&&!trialDescs.includes('biomarker'),
+          title:'Biomarker Vacuum', desc:`No validated biomarkers identified for diagnosis, prognosis, or treatment selection in ${disease}.`,
+          sev:'high', tags:['biomarker','diagnostic','prognostic'], cat:'Biomarker' },
+        { check:()=>!allText.includes('randomized')&&!allText.includes(' rct ')&&!trialPhases.includes('phase3'),
+          title:'RCT / Phase 3 Evidence Gap', desc:'No randomized controlled trials or Phase 3 studies identified. Evidence base may rely on lower-tier evidence.',
+          sev:'high', tags:['RCT','Phase-3','evidence-level'], cat:'Methodology' },
+        { check:()=>!allText.includes('comorbid')&&!allText.includes('co-occurring'),
+          title:'Comorbidity Blindspot', desc:`Comorbid conditions and their impact on ${disease} treatment response are not addressed.`,
+          sev:'med', tags:['comorbidity','complexity'], cat:'Population' },
+        { check:()=>!allText.includes('cost')&&!allText.includes('economic')&&!allText.includes('cost-effective'),
+          title:'Health Economics Gap', desc:'No cost-effectiveness or health economics data found. Payer decision-making barriers remain unaddressed.',
+          sev:'med', tags:['cost-effectiveness','HEOR'], cat:'Translation' },
+        { check:()=>!allText.includes('racial')&&!allText.includes('ethnic')&&!allText.includes('disparit'),
+          title:'Diversity & Equity Gap', desc:'No studies address racial/ethnic disparities. Findings may not generalize across demographics.',
+          sev:'high', tags:['diversity','equity','DEI'], cat:'Population' },
+        { check:()=>!allText.includes('quality of life')&&!allText.includes('patient-reported'),
+          title:'Patient-Reported Outcomes Missing', desc:'No PROMs or quality of life measures found. The patient experience perspective is absent.',
+          sev:'med', tags:['PRO','QoL','patient-centered'], cat:'Methodology' },
+        { check:()=>!allText.includes('machine learning')&&!allText.includes('artificial intelligence'),
+          title:'AI/ML Integration Gap', desc:`No AI/ML approaches applied to prediction, diagnosis, or treatment optimization in ${disease}.`,
+          sev:'low', tags:['AI','ML','prediction'], cat:'Innovation' },
+        { check:()=>recentPapers<3,
+          title:'Declining Research Activity', desc:`Only ${recentPapers} papers from 2024+. Research momentum may be slowing.`,
+          sev:'med', tags:['research-activity','momentum'], cat:'Landscape' },
+        { check:()=>!allText.includes('genetic')&&!allText.includes('genomic')&&!allText.includes('variant'),
+          title:'Genomic Investigation Gap', desc:'No genetic/genomic studies identified. Hereditary components and pharmacogenomics are unexplored.',
+          sev:'med', tags:['genomics','pharmacogenomics'], cat:'Mechanism' },
+        { check:()=>!allText.includes('microbiome')&&!allText.includes('gut-brain'),
+          title:'Microbiome Connection Unexplored', desc:'Microbiome/gut-brain axis remains uninvestigated despite growing evidence in related diseases.',
+          sev:'low', tags:['microbiome','gut-brain'], cat:'Mechanism' },
+        // NEW: Trial-informed gaps
+        { check:()=>recruiting===0,
+          title:'No Active Recruitment', desc:`Zero trials currently recruiting for ${disease}. Patients have no access to experimental therapies through clinical research.`,
+          sev:'high', tags:['clinical-trials','recruitment','access'], cat:'Trial' },
+        { check:()=>!trialPhases.includes('phase1')&&!trialPhases.includes('early'),
+          title:'Early-Phase Pipeline Empty', desc:'No Phase 1 or early-phase trials found. The preclinical-to-clinical pipeline may be stalled.',
+          sev:'high', tags:['Phase-1','pipeline','drug-development'], cat:'Trial' },
+        { check:()=>S.trials.length>0&&!trialDescs.includes('placebo')&&!trialDescs.includes('sham'),
+          title:'Placebo-Controlled Design Gap', desc:'Active trials may lack proper placebo/sham controls, weakening evidence for regulatory approval.',
+          sev:'med', tags:['placebo','control-group','design'], cat:'Trial' },
+        { check:()=>!allText.includes('real-world')&&!allText.includes('rwe ')&&!allText.includes('real world evidence'),
+          title:'Real-World Evidence Gap', desc:'No real-world evidence or post-marketing studies found. Effectiveness outside trial settings is unknown.',
+          sev:'med', tags:['RWE','post-marketing','pragmatic'], cat:'Translation' }
+    ];
+
+    patterns.forEach((gp,i)=>{ if(gp.check()) S.gaps.push({id:'gap-'+i,title:gp.title,desc:gp.desc,severity:gp.sev,tags:gp.tags,category:gp.cat,evidence:S.papers.length}); });
+    clog(`Gap Detection: ${S.gaps.length} gaps from ${S.papers.length} papers + ${S.trials.length} trials`,'warn');
+}
+
+// ═══════════════════════════════════════
+// MULTI-LENS (Claude or local)
+// ═══════════════════════════════════════
+function renderLenses() {
+    document.getElementById('lensGrid').innerHTML=LENSES.map(l=>`
+        <div class="lens ${S.selLens.has(l.id)?'on':''}" onclick="toggleLens('${l.id}',this)">
+            <div class="lens-icon">${l.icon}</div><div class="lens-name">${l.name}</div><div class="lens-desc">${l.desc}</div>
+        </div>`).join('');
+}
+function toggleLens(id,el){ if(S.selLens.has(id)){S.selLens.delete(id);el.classList.remove('on')} else{S.selLens.add(id);el.classList.add('on')} }
+
+async function runLens() {
+    if(!S.papers.length&&!S.trials.length){toast('Scan first');return;}
+    if(!S.selLens.size){toast('Select at least one lens');return;}
+    const container=document.getElementById('lensResults');
+    const disease=gv('inDisease')||'this disease';
+
+    const paperSum=S.papers.slice(0,8).map(p=>`• ${p.title} (${p.year})\n  ${(p.abstract||'No abstract').slice(0,250)}`).join('\n');
+    const trialSum=S.trials.slice(0,5).map(t=>`• [${t.status}] ${t.title} (${t.phase})`).join('\n');
+
+    if(!S.keys.claude) {
+        // Local intelligence
+        clog('Running local lens analysis (no Claude key)','warn');
+        container.innerHTML=Array.from(S.selLens).map(id=>{
+            const l=LENSES.find(x=>x.id===id);
+            return `<div class="card"><div class="ac"><div class="ac-hdr"><span class="ac-icon">${l.icon}</span><span class="ac-title">${l.name}</span></div>
+                <div class="ac-body">Local analysis for ${disease}:\n\n${l.prompt.split('. ').slice(0,3).map(s=>'• '+s.trim()).join('\n')}\n\n⚠️ Add Claude API key for AI-powered deep analysis across your ${S.papers.length} papers and ${S.trials.length} trials.</div></div></div>`;
+        }).join('');
+        toast('Local analysis — add Claude key for depth');
+        return;
+    }
+
+    document.getElementById('lensBtn').disabled=true;
+    container.innerHTML='<div class="card"><div class="loading"><div class="spin"></div>Running Claude analysis...</div></div>';
+
+    const allResults=[];
+    for(const id of S.selLens) {
+        const l=LENSES.find(x=>x.id===id);
+        try {
+            clog(`Lens [${l.name}]: analyzing...`,'info');
+            const resp=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',
+                headers:{'Content-Type':'application/json','x-api-key':S.keys.claude,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+                body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1200,
+                    messages:[{role:'user',content:`You are a medical research analyst helping scientists find research gaps in "${disease}".\n\n${l.prompt}\n\nPAPERS:\n${paperSum}\n\nCLINICAL TRIALS:\n${trialSum}\n\nGAPS ALREADY DETECTED:\n${S.gaps.map(g=>'• '+g.title).join('\n')}\n\nProvide focused, actionable analysis. Use bullet points. End with 2-3 specific research recommendations that could lead to grants or papers.`}]
+                })});
+            const data=await resp.json();
+            const text=data.content?.map(c=>c.text||'').join('\n')||'No response';
+            allResults.push({lens:l,text});
+            clog(`Lens [${l.name}]: complete`,'ok');
+        } catch(err){ allResults.push({lens:l,text:`Error: ${err.message}`}); clog(`Lens [${l.name}] error: ${err.message}`,'err'); }
+    }
+    container.innerHTML=allResults.map(r=>`<div class="card"><div class="ac"><div class="ac-hdr">
+        <span class="ac-icon">${r.lens.icon}</span><span class="ac-title">${r.lens.name}</span></div>
+        <div class="ac-body">${r.text}</div></div></div>`).join('');
+    document.getElementById('lensBtn').disabled=false;
+    toast('Lens analysis complete');
+}
+
+// ═══════════════════════════════════════
+// HYPOTHESIS GENERATOR
+// ═══════════════════════════════════════
+async function genHypo() {
+    if(!S.gaps.length){toast('Scan and detect gaps first');return;}
+    const disease=gv('inDisease')||'this disease';
+    const container=document.getElementById('hypoList');
+    const gapSum=S.gaps.map(g=>`• [${g.severity.toUpperCase()}] ${g.title}: ${g.desc}`).join('\n');
+    const trialCtx=S.trials.length?`\n\nACTIVE TRIALS (${S.trials.length} total, ${S.trials.filter(t=>t.statusClass==='recruiting').length} recruiting):\n${S.trials.slice(0,5).map(t=>`• ${t.title} (${t.phase}, ${t.status})`).join('\n')}`:'';
+
+    if(S.keys.claude) {
+        container.innerHTML='<div class="loading"><div class="spin"></div>Claude generating hypotheses...</div>';
+        try {
+            const resp=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',
+                headers:{'Content-Type':'application/json','x-api-key':S.keys.claude,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+                body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1500,
+                    messages:[{role:'user',content:`You are a medical research strategist. Disease: "${disease}"\n\nRESEARCH GAPS:\n${gapSum}${trialCtx}\n\nGenerate 5-7 specific, TESTABLE research hypotheses addressing these gaps. For each:\n1. Formal statement (H1, H2...)\n2. Which gap(s) it addresses\n3. Suggested study design\n4. Feasibility (low/medium/high)\n5. Potential patient impact\n6. Estimated timeline\n\nBe specific to ${disease}. These should be hypotheses a PI could realistically pursue for an NIH R01 or similar grant.`}]
+                })});
+            const data=await resp.json();
+            const text=data.content?.map(c=>c.text||'').join('\n')||'No response';
+            S.hypotheses=text.match(/H\d+/g)||[];
+            container.innerHTML=`<div class="ac"><div class="ac-body">${text}</div></div>`;
+            clog(`Generated hypotheses via Claude`,'ok');
+        } catch(err){ container.innerHTML=`<div style="color:var(--rose);padding:16px">Error: ${err.message}</div>`; }
+    } else {
+        // Local generation
+        S.hypotheses=S.gaps.filter(g=>g.severity!=='low').slice(0,6).map((g,i)=>({
+            id:'H'+(i+1), text:`Addressing the "${g.title}" gap through targeted ${g.category==='Trial'?'clinical investigation':'research'} may reveal novel therapeutic or diagnostic insights in ${disease}.`,
+            gap:g.title, design:g.severity==='high'?'RCT or large cohort':'Pilot / systematic review', feasibility:g.severity==='low'?'High':'Medium'
+        }));
+        container.innerHTML=S.hypotheses.map(h=>`
+            <div class="gap" style="border-color:var(--amber);margin-bottom:8px">
+                <div class="gap-t" style="color:var(--amber)">${h.id}: ${h.text}</div>
+                <div class="gap-d">Addresses: ${h.gap} • Design: ${h.design} • Feasibility: ${h.feasibility}</div>
+            </div>`).join('')+
+            '<p style="font-size:10px;color:var(--text-dim);margin-top:8px">💡 Add Claude API key for disease-specific hypotheses with grant-ready study designs.</p>';
+        clog(`Generated ${S.hypotheses.length} local hypotheses`,'ok');
+    }
+    updateStats(); toast(`${S.hypotheses.length||'?'} hypotheses generated`);
+}
+
+// ═══════════════════════════════════════
+// WEB INTEL (SERP)
+// ═══════════════════════════════════════
+async function runSerp() {
+    const q=gv('serpQ'); const focus=gv('serpFocus');
+    if(!q){toast('Enter a search query');return;}
+    const fullQ=focus?`${q} ${focus}`:q;
+    const results=await serpSearch(fullQ);
+    renderSerpResults(results);
+}
+
+async function autoSerp() {
+    const disease=gv('inDisease'); if(!disease){toast('Enter a disease first');return;}
+    document.getElementById('serpQ').value=`${disease} latest research 2025`;
+    const results=await serpSearch(`${disease} latest research treatment 2025`);
+    renderSerpResults(results);
+}
+
+function renderSerpResults(results) {
+    const el=document.getElementById('serpResults');
+    if(!results.length){el.innerHTML='<div style="text-align:center;padding:20px;color:var(--text-dim)">No results. Check SERP API key.</div>';return;}
+    el.innerHTML=results.map(r=>`
+        <div class="paper" onclick="window.open('${r.link}','_blank')">
+            <div class="paper-t">${r.title||''}</div>
+            <div class="paper-m">${r.displayed_link||r.link||''}</div>
+            <div class="paper-a">${r.snippet||''}</div>
+        </div>`).join('');
+}
+
+// ═══════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════
+function renderPapers() {
+    const el=document.getElementById('paperList');
+    if(!S.papers.length){el.innerHTML='<div style="text-align:center;padding:30px;color:var(--text-dim)">Run a scan</div>';return;}
+    el.innerHTML=S.papers.map((p,i)=>`
+        <div class="paper" onclick="showPaper(${i})">
+            <div class="paper-t">${p.title}</div>
+            <div class="paper-m">${p.authors} • ${p.year} • ${p.journal} • <span style="color:var(--teal)">${p.source}</span>${p.cited_by?' • Cited: '+p.cited_by:''}</div>
+            ${p.abstract?`<div class="paper-a">${p.abstract.slice(0,180)}...</div>`:''}
+        </div>`).join('');
+    document.getElementById('nP').textContent=S.papers.length;
+}
+
+function showPaper(i) {
+    const p=S.papers[i];
+    document.getElementById('detTitle').textContent=p.title;
+    document.getElementById('detBody').innerHTML=`
+        <div class="fg"><span class="fl">Authors</span><div style="font-size:12px">${p.authors||'Unknown'}</div></div>
+        <div class="fr"><div class="fg"><span class="fl">Year</span><div>${p.year}</div></div><div class="fg"><span class="fl">Journal</span><div>${p.journal}</div></div></div>
+        <div class="fg"><span class="fl">Source</span><span class="badge badge-teal">${p.source}</span></div>
+        ${p.concepts?`<div class="fg"><span class="fl">Concepts</span><div class="gap-tags">${p.concepts.map(c=>`<span class="gap-tag" style="background:var(--indigo-dim);color:var(--indigo)">${c}</span>`).join('')}</div></div>`:''}
+        <div class="fg"><span class="fl">Abstract</span><div style="font-size:11px;color:var(--text-mid);line-height:1.7">${p.abstract||'Visit paper URL for full text.'}</div></div>
+        <a href="${p.url}" target="_blank" class="btn btn-teal" style="margin-top:8px;text-decoration:none">Open Paper ↗</a>`;
+    openModal('detModal');
+}
+
+function renderTrials() {
+    const el=document.getElementById('trialList');
+    const filtered=S.trialFilter==='all'?S.trials:S.trials.filter(t=>t.statusClass===S.trialFilter);
+    if(!filtered.length){el.innerHTML='<div style="text-align:center;padding:30px;color:var(--text-dim)">No trials found</div>';return;}
+    el.innerHTML=filtered.map((t,i)=>`
+        <div class="trial ${t.statusClass}" onclick="showTrial(${i})">
+            <div class="trial-t">${t.title}</div>
+            <div class="trial-m">
+                <span class="trial-status status-${t.statusClass}">${t.status}</span>
+                <span>${t.phase}</span><span>${t.nctId}</span><span>${t.sponsor}</span>
+            </div>
+        </div>`).join('');
+    document.getElementById('nT').textContent=S.trials.length;
+
+    // Trial stats
+    const statuses={};
+    S.trials.forEach(t=>{statuses[t.status]=(statuses[t.status]||0)+1});
+    const phases={};
+    S.trials.forEach(t=>{if(t.phase!=='N/A')phases[t.phase]=(phases[t.phase]||0)+1});
+    document.getElementById('trialStats').innerHTML=`
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">
+            ${Object.entries(statuses).map(([s,c])=>`<span class="badge badge-${s.includes('RECRUIT')?'emerald':s==='COMPLETED'?'sky':'amber'}">${s}: ${c}</span>`).join('')}
+        </div>
+        ${Object.keys(phases).length?`<div style="display:flex;gap:6px;flex-wrap:wrap">${Object.entries(phases).map(([p,c])=>`<span class="badge badge-indigo">${p}: ${c}</span>`).join('')}</div>`:''}`;
+}
+
+function filterTrials(filter) { S.trialFilter=filter; renderTrials(); }
+
+function showTrial(i) {
+    const t=S.trials[i];
+    document.getElementById('detTitle').textContent=t.title;
+    document.getElementById('detBody').innerHTML=`
+        <div class="fr"><div class="fg"><span class="fl">NCT ID</span><div style="font-family:'JetBrains Mono';color:var(--teal)">${t.nctId}</div></div>
+        <div class="fg"><span class="fl">Status</span><span class="trial-status status-${t.statusClass}">${t.status}</span></div></div>
+        <div class="fr"><div class="fg"><span class="fl">Phase</span><div>${t.phase}</div></div>
+        <div class="fg"><span class="fl">Sponsor</span><div>${t.sponsor}</div></div></div>
+        <div class="fg"><span class="fl">Study Type</span><div>${t.studyType}</div></div>
+        ${t.conditions.length?`<div class="fg"><span class="fl">Conditions</span><div class="gap-tags">${t.conditions.map(c=>`<span class="gap-tag" style="background:var(--teal-dim);color:var(--teal)">${c}</span>`).join('')}</div></div>`:''}
+        ${t.interventions.length?`<div class="fg"><span class="fl">Interventions</span><div class="gap-tags">${t.interventions.map(v=>`<span class="gap-tag" style="background:var(--amber-dim);color:var(--amber)">${v}</span>`).join('')}</div></div>`:''}
+        <div class="fg"><span class="fl">Description</span><div style="font-size:11px;color:var(--text-mid);line-height:1.6">${t.description||'No description available.'}</div></div>
+        ${t.eligibility?`<div class="fg"><span class="fl">Eligibility</span><div style="font-size:10px;color:var(--text-dim);line-height:1.5;max-height:150px;overflow-y:auto;white-space:pre-wrap">${t.eligibility.slice(0,800)}</div></div>`:''}
+        <a href="${t.url}" target="_blank" class="btn btn-sky" style="margin-top:8px;text-decoration:none">View on ClinicalTrials.gov ↗</a>`;
+    openModal('detModal');
+}
+
+function renderGaps() {
+    const el=document.getElementById('gapList');
+    if(!S.gaps.length){el.innerHTML='<div style="text-align:center;padding:30px;color:var(--text-dim)">No gaps yet</div>';return;}
+    el.innerHTML=S.gaps.map(g=>`
+        <div class="gap sev-${g.severity}">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px">
+                <div class="gap-t">${g.title}</div>
+                <span class="badge ${g.severity==='high'?'badge-rose':g.severity==='med'?'badge-amber':'badge-sky'}">${g.severity.toUpperCase()}</span>
+            </div>
+            <div class="gap-d">${g.desc}</div>
+            <div class="gap-tags">${g.tags.map(t=>`<span class="gap-tag">${t}</span>`).join('')}
+                <span class="gap-tag" style="background:var(--indigo-dim);color:var(--indigo)">${g.category}</span></div>
+        </div>`).join('');
+    document.getElementById('nG').textContent=S.gaps.length;
+
+    // Category breakdown
+    const cats={}; S.gaps.forEach(g=>{cats[g.category]=(cats[g.category]||0)+1});
+    document.getElementById('gapCats').innerHTML=Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([c,n])=>`
+        <div style="display:flex;justify-content:space-between;padding:8px 12px;background:var(--input);border-radius:6px;margin-bottom:4px">
+            <span style="font-size:11px;font-weight:600">${c}</span>
+            <span style="font-family:'JetBrains Mono';font-size:13px;font-weight:700;color:var(--rose)">${n}</span>
+        </div>`).join('');
+
+    // Trial coverage cross-reference
+    const recruiting=S.trials.filter(t=>t.statusClass==='recruiting').length;
+    const trialGaps=S.gaps.filter(g=>g.category==='Trial').length;
+    document.getElementById('trialGapCross').innerHTML=`
+        <div style="padding:8px 12px;background:var(--input);border-radius:6px;margin-bottom:4px;display:flex;justify-content:space-between">
+            <span style="font-size:11px">Total Trials Found</span><span style="font-family:'JetBrains Mono';color:var(--sky)">${S.trials.length}</span></div>
+        <div style="padding:8px 12px;background:var(--input);border-radius:6px;margin-bottom:4px;display:flex;justify-content:space-between">
+            <span style="font-size:11px">Currently Recruiting</span><span style="font-family:'JetBrains Mono';color:var(--emerald)">${recruiting}</span></div>
+        <div style="padding:8px 12px;background:var(--input);border-radius:6px;margin-bottom:4px;display:flex;justify-content:space-between">
+            <span style="font-size:11px">Trial-Related Gaps</span><span style="font-family:'JetBrains Mono';color:var(--rose)">${trialGaps}</span></div>
+        <div style="padding:8px 12px;background:var(--input);border-radius:6px;display:flex;justify-content:space-between">
+            <span style="font-size:11px">Coverage Score</span><span style="font-family:'JetBrains Mono';color:var(--amber)">${S.trials.length>10?'Good':S.trials.length>3?'Moderate':'Low'}</span></div>`;
+}
+
+function updateStats() {
+    document.getElementById('sPapers').textContent=S.papers.length;
+    document.getElementById('sTrials').textContent=S.trials.length;
+    document.getElementById('sGaps').textContent=S.gaps.length;
+    document.getElementById('sHypo').textContent=S.hypotheses.length;
+    document.getElementById('sScans').textContent=S.scans;
+}
+
+// ═══════════════════════════════════════
+// EXPORTS
+// ═══════════════════════════════════════
+function exportBrief() {
+    const disease=gv('inDisease')||'Unknown'; const now=new Date().toISOString().slice(0,10);
+    let md=`# KRISTAL PATHFINDER — Research Gap Intelligence Brief\n## ${disease}\nGenerated: ${now}\n\n`;
+    md+=`## Summary\n- Papers: ${S.papers.length} | Trials: ${S.trials.length} | Gaps: ${S.gaps.length} | Hypotheses: ${S.hypotheses.length} | Scans: ${S.scans}\n- Sources: PubMed, OpenAlex, ClinicalTrials.gov${S.keys.claude?' + Claude AI':''}${S.keys.serp?' + SERP':''}\n\n`;
+    md+=`## Papers\n`; S.papers.forEach(p=>{md+=`- **${p.title}** (${p.authors}, ${p.year}) — ${p.source}\n  ${p.url}\n`});
+    md+=`\n## Clinical Trials (${S.trials.length})\n`; S.trials.forEach(t=>{md+=`- **[${t.status}]** ${t.title}\n  ${t.phase} | ${t.sponsor} | ${t.nctId}\n  ${t.url}\n`});
+    md+=`\n## Research Gaps (${S.gaps.length})\n`; S.gaps.forEach(g=>{md+=`### [${g.severity.toUpperCase()}] ${g.title}\n${g.desc}\nCategory: ${g.category} | Tags: ${g.tags.join(', ')}\n\n`});
+    md+=`\n---\n*Generated by KRISTAL PATHFINDER v2*\n*Created by Mullair Jeudi MD · Kristal Labs*\n*Free for researchers worldwide. No funnels. No scams.*\n*https://github.com/mullairj/kristal-pathfinder*\n`;
+
+    const blob=new Blob([md],{type:'text/markdown'}); const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob); a.download=`PATHFINDER_${disease.replace(/\s+/g,'_')}_${now}.md`; a.click();
+    toast('Brief exported'); clog('Exported research brief','ok');
+}
+
+function exportGaps() {
+    const data={disease:gv('inDisease'),date:new Date().toISOString(),gaps:S.gaps,trialCount:S.trials.length,paperCount:S.papers.length};
+    const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}); const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob); a.download=`pathfinder_gaps_${Date.now()}.json`; a.click(); toast('Gaps exported');
+}
+
+function exportLogs() {
+    const text=S.logs.map(l=>`[${l.time}] [${l.type}] ${l.msg}`).join('\n');
+    const blob=new Blob([text],{type:'text/plain'}); const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob); a.download=`pathfinder_log_${Date.now()}.txt`; a.click();
+}
+
+// ═══════════════════════════════════════
+// CONSOLE
+// ═══════════════════════════════════════
+function clog(msg,type='info') {
+    const time=new Date().toLocaleTimeString('en-US',{hour12:false});
+    S.logs.push({time,msg,type});
+    const con=document.getElementById('con');
+    const d=document.createElement('div'); d.className='cl';
+    d.innerHTML=`<span class="cl-t">[${time}]</span><span class="cl-m ${type}">${msg}</span>`;
+    con.appendChild(d); con.scrollTop=con.scrollHeight;
+}
+
+// ═══════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════
+function openModal(id){document.getElementById(id).classList.add('on')}
+function closeModal(id){document.getElementById(id).classList.remove('on')}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),3000)}
+function resetAll(){S.papers=[];S.trials=[];S.gaps=[];S.hypotheses=[];S.scans=0;
+    renderPapers();renderTrials();renderGaps();
+    document.getElementById('hypoList').innerHTML='<div style="text-align:center;padding:24px;color:var(--text-dim);font-size:12px">Scan first</div>';
+    document.getElementById('lensResults').innerHTML='';document.getElementById('serpResults').innerHTML='';
+    updateStats();toast('Reset complete');}
+
+// ═══════════════════════════════════════
+// BROADCAST (Public Report Generation)
+// ═══════════════════════════════════════
+function generateBroadcast() {
+    const disease = gv('inDisease') || 'Research Topic';
+    const date = new Date().toISOString().slice(0,10);
+    const recruiting = S.trials.filter(t=>t.statusClass==='recruiting').length;
+    
+    if (!S.papers.length && !S.trials.length) {
+        toast('Run a scan first');
+        return;
+    }
+    
+    let md = `# 🔬 Research Gap Report: ${disease}
+
+*Generated: ${date}*
+
+---
+
+## 📊 Scan Summary
+
+| Metric | Count |
+|--------|-------|
+| Papers Analyzed | ${S.papers.length} |
+| Clinical Trials | ${S.trials.length} |
+| Research Gaps | ${S.gaps.length} |
+| Recruiting Trials | ${recruiting} |
+
+---
+
+## 🕳️ Critical Research Gaps
+
+`;
+
+    // High severity gaps
+    const highGaps = S.gaps.filter(g => g.severity === 'high');
+    if (highGaps.length) {
+        highGaps.forEach(g => {
+            md += `### ⚠️ ${g.title}
+
+${g.desc}
+
+**Category:** ${g.category}  
+**Tags:** ${g.tags.map(t => '\`' + t + '\`').join(' ')}
+
+---
+
+`;
+        });
+    } else {
+        md += `*No critical gaps detected — this may indicate a well-researched area.*\n\n---\n\n`;
+    }
+
+    // Medium severity gaps
+    const medGaps = S.gaps.filter(g => g.severity === 'med');
+    if (medGaps.length) {
+        md += `## ⚡ Medium Priority Gaps\n\n`;
+        medGaps.forEach(g => {
+            md += `- **${g.title}**: ${g.desc}\n`;
+        });
+        md += `\n---\n\n`;
+    }
+
+    // Hypotheses
+    if (S.hypotheses.length) {
+        md += `## 💡 Research Hypotheses\n\n`;
+        S.hypotheses.forEach((h, i) => {
+            md += `${i + 1}. ${h.text || h}\n\n`;
+        });
+        md += `---\n\n`;
+    }
+
+    // Trial landscape
+    md += `## 🧪 Trial Landscape
+
+- **Recruiting:** ${recruiting} trials actively enrolling
+- **Total Found:** ${S.trials.length} trials
+- **Phases:** ${[...new Set(S.trials.map(t=>t.phase))].filter(Boolean).join(', ') || 'Various'}
+
+`;
+
+    if (recruiting > 0) {
+        md += `### Currently Recruiting\n\n`;
+        S.trials.filter(t=>t.statusClass==='recruiting').slice(0,5).forEach(t => {
+            md += `- [${t.nctId}](${t.url}) — ${t.title.slice(0,80)}${t.title.length > 80 ? '...' : ''}\n`;
+        });
+        md += `\n`;
+    }
+    
+    md += `---\n\n`;
+
+    // Key papers
+    if (S.papers.length) {
+        md += `## 📚 Key Papers (Sample)\n\n`;
+        S.papers.slice(0,5).forEach(p => {
+            md += `- ${p.title} (${p.year}) — [${p.source}](${p.url})\n`;
+        });
+        md += `\n---\n\n`;
+    }
+
+    // Footer
+    md += `## ⚠️ Disclaimer
+
+This report is for **research organization only**. Not for clinical decision-making, diagnosis, or treatment. All content requires expert review and validation.
+
+---
+
+## 🔬 About This Tool
+
+**KRISTAL PATHFINDER** — Disease Gap Intelligence
+
+Created by **Mullair Jeudi MD** • [Kristal Labs](https://github.com/mullairj)
+
+Free for researchers worldwide. No accounts, no paywalls, no data collection.
+
+- [GitHub](https://github.com/mullairj/kristal-pathfinder)
+- [OSF](https://osf.io/)
+
+MIT License • 2025
+
+---
+
+*If this report helped your research, please cite:*
+
+> Jeudi, M. (2025). Kristal Pathfinder: Disease Gap Intelligence Tool. GitHub. https://github.com/mullairj/kristal-pathfinder
+`;
+
+    document.getElementById('broadcastOutput').textContent = md;
+    toast('Public report generated');
+    clog('Broadcast report generated for: ' + disease, 'ok');
+}
+
+function copyBroadcast() {
+    const content = document.getElementById('broadcastOutput').textContent;
+    navigator.clipboard.writeText(content);
+    toast('Copied to clipboard');
+}
+
+function downloadBroadcast() {
+    const disease = gv('inDisease') || 'research';
+    const content = document.getElementById('broadcastOutput').textContent;
+    const blob = new Blob([content], {type: 'text/markdown'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `gap_report_${disease.replace(/\s+/g, '_').toLowerCase()}_${Date.now()}.md`;
+    a.click();
+    toast('Downloaded');
+}
+
+['setModal','detModal','broadcastModal'].forEach(id=>{document.getElementById(id).addEventListener('click',e=>{if(e.target.id===id)closeModal(id)})});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal('setModal');closeModal('detModal');closeModal('broadcastModal')}});
+
+init();
+</script>
+</body>
+</html>
